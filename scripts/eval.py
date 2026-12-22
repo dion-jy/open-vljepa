@@ -237,8 +237,10 @@ def compute_t2v_metrics(
         sim = C[s:e] @ V.T  # (chunk, Nv)
         gt_col = gt[s:e]
         gt_score = sim.gather(1, gt_col[:, None]).squeeze(1)  # (chunk,)
-        # rank = number of videos with strictly higher sim
-        higher = (sim > gt_score[:, None]).sum(dim=1)
+        # rank = number of other videos not scored below the gt. Ties and NaN
+        # count against the gt, so a collapsed or diverged model (every video
+        # scoring the same) can't report R@1 = 100.
+        higher = (~(sim < gt_score[:, None])).sum(dim=1) - 1
         gt_ranks[s:e] = higher  # 0 = top-1
 
     metrics = {}
